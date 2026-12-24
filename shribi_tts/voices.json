@@ -1,0 +1,14 @@
+[
+  {"id": "hi-asha", "language": "hi", "gender": "female", "file": "hi_IN-syspin_female.onnx", "source": "SYSPIN (IISc) vits_Hindi_Female", "license": "MIT", "commercial": "yes", "default": true},
+  {"id": "hi-arjun", "language": "hi", "gender": "male", "file": "hi_IN-syspin_male.onnx", "source": "SYSPIN (IISc) vits_Hindi_Male", "license": "MIT", "commercial": "yes"},
+  {"id": "hi-priyamvada", "language": "hi", "gender": "female", "file": "hi_IN-priyamvada-medium.onnx", "source": "Piper hi_IN-priyamvada", "license": "CC BY-NC-SA 4.0", "commercial": "no"},
+  {"id": "hi-pratham", "language": "hi", "gender": "male", "file": "hi_IN-pratham-medium.onnx", "source": "Piper hi_IN-pratham", "license": "CC BY-NC-SA 4.0", "commercial": "no"},
+  {"id": "hi-rohan", "language": "hi", "gender": "male", "file": "hi_IN-rohan-medium.onnx", "source": "Piper hi_IN-rohan (IIT Madras IndicTTS)", "license": "IITM licence", "commercial": "check"},
+  {"id": "bn-google", "language": "bn", "file": "bn_BD-google-medium.onnx", "source": "Piper bn_BD-google", "license": "CC BY-SA 4.0 + CMU", "commercial": "yes", "default": true},
+  {"id": "gu-google", "language": "gu", "file": "gu_IN-google-medium.onnx", "source": "Piper gu_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
+  {"id": "kn-google", "language": "kn", "file": "kn_IN-google-medium.onnx", "source": "Piper kn_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
+  {"id": "ml-google", "language": "ml", "file": "ml_IN-google-medium.onnx", "source": "Piper ml_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
+  {"id": "mr-google", "language": "mr", "file": "mr_IN-google-medium.onnx", "source": "Piper mr_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
+  {"id": "ta-google", "language": "ta", "file": "ta_IN-google-medium.onnx", "source": "Piper ta_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
+  {"id": "te-google", "language": "te", "file": "te_IN-google-medium.onnx", "source": "Piper te_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true}
+]

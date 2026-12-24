@@ -1,0 +1,7 @@
+.venv/
+build/
+voices/
+__pycache__/
+.pytest_cache/
+*.part
+output.wav

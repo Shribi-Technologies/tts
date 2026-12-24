@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shribi TTS</title>
+<style>
+  :root { --bg:#f6f7f5; --card:#fff; --ink:#1c2420; --dim:#5d6a63; --line:#d9dfda; --accent:#0f6b4f; --on:#fff; --err:#a92f22; color-scheme:light dark }
+  @media (prefers-color-scheme:dark) { :root { --bg:#121714; --card:#1a211d; --ink:#e8eeea; --dim:#9daaa3; --line:#323d37; --accent:#5cc7a0; --on:#0d1a14; --err:#ff9a8c } }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 "Nirmala UI","Noto Sans",system-ui,sans-serif }
+  main { max-width:820px; margin:0 auto; padding:32px 16px 64px }
+  h1 { font-size:1.5rem; margin:0 } header p { margin:4px 0 24px; color:var(--dim) }
+  label { display:block; font-size:.875rem; color:var(--dim); margin-bottom:4px }
+  textarea,select { width:100%; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px }
+  textarea { min-height:170px; resize:vertical; font-size:1.15rem; line-height:1.7 }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:16px 0 }
+  input[type=range] { width:100%; accent-color:var(--accent); height:32px }
+  .samples { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0 }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--card); color:inherit; padding:8px 14px; min-height:40px }
+  button.main { background:var(--accent); color:var(--on); border-color:var(--accent); font-weight:600; padding:10px 28px }
+  button:disabled { opacity:.6; cursor:default }
+  .actions { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+  #status { color:var(--dim) } #status.err { color:var(--err) }
+  audio { width:100%; margin-top:20px } #spoken { margin-top:12px; color:var(--dim); overflow-wrap:anywhere }
+  [hidden] { display:none !important }
+</style>
+<main>
+  <header><h1>Shribi TTS</h1><p>Hindi and Indian-language speech, made on this computer.</p></header>
+  <label for="text">Text</label>
+  <textarea id="text" maxlength="5000">नमस्ते! आपकी booking confirm हो गई है। कुल राशि ₹12,500 है और appointment 15/08/2026 को सुबह 10:30 बजे है।</textarea>
+  <div class="samples" id="samples" aria-label="Sample texts"></div>
+  <div class="row">
+    <div><label for="voice">Voice</label><select id="voice"></select></div>
+    <div id="speakerBox" hidden><label for="speaker">Speaker</label><select id="speaker"></select></div>
+    <div><label for="pace">Speed <output id="paceOut">1.0×</output></label><input id="pace" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+    <div><label for="pitch">Pitch <output id="pitchOut">0</output></label><input id="pitch" type="range" min="-6" max="6" step="0.5" value="0"></div>
+  </div>
+  <div class="actions"><button class="main" id="go">Speak</button><a id="save" download="speech.wav" hidden>Download WAV</a><span id="status" role="status"></span></div>
+  <audio id="player" controls hidden></audio>
+  <p id="spoken" hidden></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SAMPLES = {
+  hi: $("text").value,
+  mr: "नमस्कार! तुमची booking झाली आहे. एकूण रक्कम ₹12,500 आहे.",
+  gu: "નમસ્તે! તમારું બુકિંગ થઈ ગયું છે. કુલ રકમ ₹12,500 છે.",
+  bn: "নমস্কার! আপনার বুকিং হয়ে গেছে। মোট ₹12,500 দিতে হবে।",
+  ta: "வணக்கம்! உங்கள் முன்பதிவு உறுதி செய்யப்பட்டது. மொத்தம் ₹12,500.",
+  te: "నమస్కారం! మీ బుకింగ్ పూర్తయింది. మొత్తం ₹12,500.",
+  kn: "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಬುಕಿಂಗ್ ಆಗಿದೆ. ಒಟ್ಟು ₹12,500.",
+  ml: "നമസ്കാരം! നിങ്ങളുടെ ബുക്കിംഗ് പൂർത്തിയായി. ആകെ ₹12,500.",
+};
+let voices = [], url;
+
+function say(msg, err) { $("status").textContent = msg; $("status").className = err ? "err" : ""; }
+function pickVoice() {
+  const v = voices.find(v => v.id === $("voice").value);
+  $("speakerBox").hidden = !v || v.speakers < 2;
+  $("speaker").replaceChildren(...Array.from({length: v ? v.speakers : 0}, (_, i) => new Option(`Speaker ${i + 1}`, i)));
+}
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(e.error?.message || (typeof e.detail === "string" ? e.detail : "Could not make the audio. Check the server window for details."));
+  }
+  return r;
+}
+async function speak() {
+  const text = $("text").value.trim();
+  if (!text) { say("Type some text first.", true); $("text").focus(); return; }
+  const v = voices.find(v => v.id === $("voice").value);
+  $("go").disabled = true; say("Making audio…");
+  try {
+    const started = performance.now();
+    const [audio, norm] = await Promise.all([
+      post("/v1/tts", {text, voice: v.id, speaker: +$("speaker").value || 0, pace: +$("pace").value, pitch: +$("pitch").value}).then(r => r.blob()),
+      post("/v1/normalize", {text, language: v.language}).then(r => r.json()),
+    ]);
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(audio);
+    $("player").src = $("save").href = url;
+    $("player").hidden = $("save").hidden = $("spoken").hidden = false;
+    $("spoken").textContent = "Read as: " + norm.text;
+    say(`Ready in ${secs} s`);
+    $("player").play().catch(() => {});
+  } catch (e) { say(e.message, true); }
+  $("go").disabled = false;
+}
+$("go").onclick = speak;
+$("voice").onchange = pickVoice;
+$("pace").oninput = e => $("paceOut").textContent = (+e.target.value).toFixed(1) + "×";
+$("pitch").oninput = e => $("pitchOut").textContent = (e.target.value > 0 ? "+" : "") + e.target.value;
+
+fetch("/v1/voices").then(r => r.json()).then(d => {
+  voices = d.voices;
+  if (!voices.length) { $("go").disabled = true; say("No voices are installed. Run setup.ps1, then reload.", true); return; }
+  const groups = Map.groupBy(voices, v => v.language);
+  for (const [lang, list] of groups) {
+    const g = document.createElement("optgroup"); g.label = `${list[0].language_name} · ${list[0].native_name}`;
+    g.append(...list.map(v => new Option(`${v.id}${v.gender ? ` (${v.gender})` : ""}${v.commercial === "no" ? ", non-commercial" : ""}`, v.id)));
+    $("voice").append(g);
+    const b = document.createElement("button"); b.textContent = list[0].native_name; b.title = list[0].language_name + " sample";
+    b.onclick = () => { $("text").value = SAMPLES[lang]; $("voice").value = (list.find(v => v.default) || list[0]).id; pickVoice(); };
+    $("samples").append(b);
+  }
+  pickVoice();
+}).catch(() => say("Could not load the voices. Is the server running?", true));
+</script>
+</html>

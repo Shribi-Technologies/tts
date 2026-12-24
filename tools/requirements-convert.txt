@@ -1,0 +1,4 @@
+coqui-tts[codec]
+onnx
+onnxscript
+onnxruntime

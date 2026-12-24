@@ -1,0 +1,7 @@
+numpy>=1.26
+onnxruntime>=1.18
+soxr>=0.5
+piper-tts>=1.9        # espeak-ng phonemes; module name piper_tts since 1.9
+fastapi>=0.110
+uvicorn[standard]>=0.29
+httpx>=0.27          # only for tools/fetch_generator.py
