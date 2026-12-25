@@ -43,6 +43,9 @@ text -> normalize.py -> split into sentences -> ONNX voice (VITS) -> loudness, p
 | `aap kaise hain?` | आप कैसे हैं? |
 
 English words are written in the voice's own script by sound, because these voices were not trained on Roman letters.
+Each voice has a `tone` curve in `shribi_tts/voices.json`: small corrections in dB that bring it closer to the average
+sound of human speech, so it is less muffled or hissy.
+
 To fix how a word is said, add names and cities to `shribi_tts/names.py`, and other words to `ENGLISH` or `ROMAN_HINDI` in `shribi_tts/langdata.py`.
 
 ## API

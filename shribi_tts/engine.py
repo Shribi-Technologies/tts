@@ -118,7 +118,7 @@ class Engine:
         for v in self.catalogue.values():
             if self.installed(v):
                 cfg = json.loads((self.dir / f"{v['file']}.json").read_text(encoding="utf8"))
-                out.append({**{k: x for k, x in v.items() if k != "file"}, "language_name": LANGS[v["language"]].name,
+                out.append({**{k: x for k, x in v.items() if k not in ("file", "tone")}, "language_name": LANGS[v["language"]].name,
                             "native_name": LANGS[v["language"]].native, "speakers": max(1, cfg.get("num_speakers", 1)),
                             "sample_rate": cfg["audio"]["sample_rate"]})
         return out
@@ -177,6 +177,7 @@ class Engine:
                 if not len(x):
                     continue
                 # raising pitch = play faster, after speaking slower by the same factor
+                x = audio.tone(x, v.rate, v.info.get("tone"))
                 x = audio.resample(audio.trim(x, v.rate), v.rate * shift, rate)
                 x = np.clip(audio.fade(audio.level(x), rate) * volume, -1, 1)
                 last = n == len(sentences) - 1 and i + 3 >= len(pieces)

@@ -24,6 +24,17 @@ def level(x: np.ndarray, target_db: float = -20.0) -> np.ndarray:
     return x * gain
 
 
+def tone(x: np.ndarray, rate: int, curve: list[list[float]]) -> np.ndarray:
+    """Equaliser: `curve` lists [frequency in Hz, change in dB]; values in between are joined smoothly."""
+    if not curve or not len(x):
+        return x
+    n = len(x) + rate // 20                                # room for the filter to ring, so the ends do not wrap round
+    hz = np.fft.rfftfreq(n, 1 / rate)
+    points = np.array(curve, float)
+    gain = np.interp(np.log2(np.maximum(hz, 20)), np.log2(points[:, 0]), points[:, 1])
+    return np.fft.irfft(np.fft.rfft(x, n) * 10 ** (gain / 20), n)[:len(x)].astype(np.float32)
+
+
 def trim(x: np.ndarray, rate: int, keep_ms: float = 40) -> np.ndarray:
     """Cut silence at both ends, so pauses are set by the engine and speech starts at once."""
     loud = np.flatnonzero(np.abs(x) > 0.01 * np.abs(x).max()) if len(x) else x

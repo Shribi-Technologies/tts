@@ -1,9 +1,9 @@
 [
-  {"id": "hi-asha", "language": "hi", "gender": "female", "file": "hi_IN-syspin_female.onnx", "source": "SYSPIN (IISc) vits_Hindi_Female", "license": "MIT", "commercial": "yes", "default": true},
-  {"id": "hi-arjun", "language": "hi", "gender": "male", "file": "hi_IN-syspin_male.onnx", "source": "SYSPIN (IISc) vits_Hindi_Male", "license": "MIT", "commercial": "yes"},
+  {"id": "hi-asha", "language": "hi", "gender": "female", "file": "hi_IN-syspin_female.onnx", "tone": [[160, -3], [250, 0], [630, 1], [1600, 0], [2500, 2], [4000, -1], [5000, -2], [6300, -3.5], [8000, -5]], "source": "SYSPIN (IISc) vits_Hindi_Female", "license": "MIT", "commercial": "yes", "default": true},
+  {"id": "hi-arjun", "language": "hi", "gender": "male", "file": "hi_IN-syspin_male.onnx", "tone": [[100, 1], [200, 2], [315, 0], [800, -1], [1250, -2.5], [2000, 1], [3150, 1.5], [5000, 3.5], [8000, 3], [10000, 1.5]], "source": "SYSPIN (IISc) vits_Hindi_Male", "license": "MIT", "commercial": "yes"},
   {"id": "hi-priyamvada", "language": "hi", "gender": "female", "file": "hi_IN-priyamvada-medium.onnx", "source": "Piper hi_IN-priyamvada", "license": "CC BY-NC-SA 4.0", "commercial": "no"},
   {"id": "hi-pratham", "language": "hi", "gender": "male", "file": "hi_IN-pratham-medium.onnx", "source": "Piper hi_IN-pratham", "license": "CC BY-NC-SA 4.0", "commercial": "no"},
-  {"id": "hi-rohan", "language": "hi", "gender": "male", "file": "hi_IN-rohan-medium.onnx", "source": "Piper hi_IN-rohan (IIT Madras IndicTTS)", "license": "IITM licence", "commercial": "check"},
+  {"id": "hi-rohan", "language": "hi", "gender": "male", "file": "hi_IN-rohan-medium.onnx", "tone": [[100, 1], [225, 3], [500, 1.5], [800, -1], [1250, -2.5], [2500, -1.5], [3500, 1], [5000, 5], [6300, 4], [10000, 3]], "source": "Piper hi_IN-rohan (IIT Madras IndicTTS)", "license": "IITM licence", "commercial": "check"},
   {"id": "bn-google", "language": "bn", "file": "bn_BD-google-medium.onnx", "source": "Piper bn_BD-google", "license": "CC BY-SA 4.0 + CMU", "commercial": "yes", "default": true},
   {"id": "gu-google", "language": "gu", "file": "gu_IN-google-medium.onnx", "source": "Piper gu_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},
   {"id": "kn-google", "language": "kn", "file": "kn_IN-google-medium.onnx", "source": "Piper kn_IN-google", "license": "CC BY-SA 4.0", "commercial": "yes", "default": true},

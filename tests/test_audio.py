@@ -36,6 +36,17 @@ def test_controls():
     assert len(engine.synthesize("एक [pause 2s] दो", sample_rate=16000).samples) > 2 * 16000
 
 
+def test_tone():
+    rate = 22050
+    wave_at = lambda hz: 0.1 * np.sin(2 * np.pi * hz * np.arange(rate) / rate).astype(np.float32)  # noqa: E731
+    loud = lambda x: 20 * np.log10(np.sqrt((x[2000:-2000] ** 2).mean()))  # noqa: E731
+    curve = [[500, 0], [5000, 6]]
+    assert abs(loud(audio.tone(wave_at(5000), rate, curve)) - loud(wave_at(5000)) - 6) < 0.2
+    assert abs(loud(audio.tone(wave_at(300), rate, curve)) - loud(wave_at(300))) < 0.2
+    x = wave_at(300)
+    assert audio.tone(x, rate, None) is x
+
+
 def test_codecs():
     x = np.linspace(-1, 1, 5001, dtype=np.float32)
     pcm = audio.pcm16(x)
