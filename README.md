@@ -1,5 +1,7 @@
 # Shribi TTS
 
+Ownership, dependencies, using your own voice and the app structure are explained in [info.readme](info.readme). Training a voice is in [train_models.readme](train_models.readme).
+
 Offline text-to-speech for Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu, Kannada and Malayalam.
 It runs on a normal CPU, needs no API key, and reads the text Indian apps really contain: Hinglish, ₹ amounts in
 lakh and crore, dates, times, phone numbers and OTPs.

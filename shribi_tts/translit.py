@@ -155,6 +155,9 @@ _HINDI_SHAPE = re.compile(r"(unga|ungi|enge|ega|egi|oge|iye|iyega|aana|aata|aati
 # only short a/i/u vowels between single consonants, no English-looking spelling: madad, fursat, garam
 _PLAIN_HINDI = re.compile(r"(?:(?:[bcdgjkpt]h|sh|[bdfgjklmnprstvz])[aiu]){2,}(?:[bdgkpt]h|sh|[dklmnrtz])?")
 
+# milte, dekhna, sunti, likha
+_HINDI_VERB = re.compile(r"[bcdghjklmnprstvu][a-z]*[bdghjklmnrt](?:t[aei]|n[aei]|kar)|(?:likh|dekh|rakh|soch|bech)[aieo]?")
+
 
 def roman_word(word: str, hindi_context: bool, mostly_hindi: bool = False) -> str:
     """Devanagari for a Roman word, deciding between Hindi and English."""
@@ -163,7 +166,7 @@ def roman_word(word: str, hindi_context: bool, mostly_hindi: bool = False) -> st
         return ROMAN_HINDI[w]
     if w not in ENGLISH and hindi_context and len(w) > 3 and _HINDI_SHAPE.search(w):
         return roman_hindi_word(w)
-    if w not in ENGLISH and mostly_hindi and _PLAIN_HINDI.fullmatch(w):
+    if w not in ENGLISH and mostly_hindi and (_PLAIN_HINDI.fullmatch(w) or _HINDI_VERB.fullmatch(w)):
         return roman_hindi_word(w)
     return english_word(w)
 

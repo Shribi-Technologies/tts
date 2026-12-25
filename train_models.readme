@@ -1,0 +1,188 @@
+# Training voices for Shribi TTS
+
+A voice is one model file (`.onnx`) plus its settings (`.onnx.json`). There are two ways to make your own.
+
+| | A. Fine-tune an existing model | B. Train a new model from zero |
+|---|---|---|
+| What it means | Take a trained voice and teach it a new speaker | Start with a model that knows nothing |
+| Recordings needed | 1 to 4 hours, one speaker | 15 to 30 hours, one speaker |
+| Time on one RTX 3090 (rough) | about 1 day for 2 hours of audio | about 12 days for 20 hours of audio |
+| Result with little data | Good | Poor |
+| Choose it when | You want your own voice (almost always) | You need a model with no one else's licence in it |
+
+**Start with A.** Both use the same recordings, tools and steps, so nothing is wasted if you do B later.
+
+You need an NVIDIA GPU: people have managed with 8 GB of memory, and 24 GB is comfortable. This laptop has none, so rent a Linux
+GPU machine (RTX 3090, 4090 or A6000 class). Making and checking the recordings, and using the finished voice, work on this laptop.
+
+These steps follow Piper's own training guide and source code. The recording check and adding a voice were tested here.
+The training itself was not, because it needs a GPU.
+
+---
+
+## Step 1: Record
+
+This decides the quality more than anything else.
+
+- Use only a speaker who has agreed in writing to their voice being cloned and used for your purpose.
+- Quiet room with soft furnishings. No fan, traffic, music or echo.
+- Same microphone, distance, speed and mood in every session.
+- One sentence per file, about 2 to 12 seconds. Save as **mono, 16-bit WAV, 22050 Hz or higher**.
+- Read exactly what is written. If you make a mistake, record the sentence again.
+- Cover what the voice will say in real use: greetings, questions, numbers, dates, ₹ amounts, names, cities, English words.
+- 2 hours is about 1,200 to 1,500 sentences. Record a few hundred and check them before doing the rest.
+
+## Step 2: Prepare the files
+
+```
+dataset/
+  raw.csv        0001.wav|आपकी booking ₹500 में confirm हो गई है।
+  wavs/
+    0001.wav
+    0002.wav
+```
+
+`raw.csv` can contain digits and English. This command turns them into spoken Hindi, checks every recording, and writes
+`dataset/metadata.csv`:
+
+```powershell
+.venv\Scripts\python tools\prepare_dataset.py dataset hi
+```
+
+It leaves out files that are missing, too long, clipped, too quiet, or whose text does not fit the audio, and tells you why.
+Then read `metadata.csv` yourself: **the text must match what was said**. If the speaker said "फाइव हंड्रेड" but the text
+says "पाँच सौ", correct the text. Upload the `dataset` folder to the GPU machine.
+
+## Step 3: Set up the GPU machine (Linux, once)
+
+```sh
+sudo apt-get install -y build-essential cmake ninja-build git
+git clone https://github.com/OHF-voice/piper1-gpl.git
+cd piper1-gpl
+python3 -m venv .venv && source .venv/bin/activate
+python3 -m pip install -e '.[train]'
+./build_monotonic_align.sh
+python3 setup.py build_ext --inplace
+```
+
+## Step 4, way A: Fine-tune
+
+**Pick a base model** from https://huggingface.co/datasets/rhasspy/piper-checkpoints (each about 810 MB). Your voice inherits
+its licence terms.
+
+| Base | Folder | Licence | Notes |
+|---|---|---|---|
+| English, hifi_tts_92 | `en/en_US/hifi_tts_92/medium` | CC BY 4.0 | **Best for a product:** commercial use allowed with credit. Piper made its Gujarati, Tamil, Bengali and other voices from it |
+| Hindi, rohan | `hi/hi_IN/rohan/medium` (the `epoch=2399` file) | IIT Madras licence | Already knows Hindi sounds. Read the licence before commercial use |
+
+```sh
+wget -O base.ckpt "https://huggingface.co/datasets/rhasspy/piper-checkpoints/resolve/main/en/en_US/hifi_tts_92/medium/epoch%3D3642-val_mel%3D0.3319.ckpt"
+
+python3 -m piper_tts.train fit \
+  --data.voice_name "shribi" \
+  --data.espeak_voice "hi" \
+  --data.csv_path dataset/metadata.csv \
+  --data.audio_dir dataset/wavs/ \
+  --data.cache_dir cache/ \
+  --data.config_path hi_IN-shribi-medium.onnx.json \
+  --data.vowel_clusters '[["a","ɪ"],["a","ʊ"],["e","ɪ"],["o","ʊ"],["ɔ","ɪ"]]' \
+  --data.batch_size 16 \
+  --data.validation_split 0.05 \
+  --model.sample_rate 22050 \
+  --model.warmstart_ckpt base.ckpt \
+  --trainer.max_epochs 2000
+```
+
+- `--data.vowel_clusters` must be exactly this for both bases above, because they were trained with it.
+- Out of GPU memory: use `--data.batch_size 8`. Plenty of memory: use 32.
+- `--trainer.max_epochs`: 2000 for under 5 hours of audio, 650 to 850 for 10 to 15 hours. Decide before starting, because the
+  learning speed is planned around it.
+- If it stops, run the same command again with `--ckpt_path path/to/last.ckpt` **instead of** `--model.warmstart_ckpt`.
+- Other languages: change `hi` to `mr`, `gu`, `bn`, `ta`, `te`, `kn` or `ml`, both here and in step 2.
+
+## Step 4, way B: Train from zero
+
+Same command, with two changes:
+
+1. Remove the `--model.warmstart_ckpt` line. The model then learns only from your recordings.
+2. Set the epochs with this formula, using the average length of your recordings:
+
+```
+epochs = 150 x average seconds / 0.37        (5-second average: about 2000)
+```
+
+With less than about 15 hours of audio, expect unclear speech. A middle way is `--model.vocoder_warmstart_ckpt base.ckpt`:
+it reuses only the part that makes the sound wave, which saves a lot of time (the base's licence still applies).
+
+**Several speakers in one model:** write each line as `0001.wav|asha|text` and add `--model.num_speakers 3`. Run
+`prepare_dataset.py` on each speaker separately, then add the names. The app chooses between them with `speaker`.
+
+**A different or larger design** than Piper's, for near-Sarvam quality, is a research project: hundreds of hours from many
+speakers and several strong GPUs. Fine-tuning a large open model such as AI4Bharat's Indic Parler-TTS is more realistic, but
+such models need a GPU to run too, and this app would need new code for them.
+
+## Step 5: Watch and choose
+
+```sh
+pip install tensorboard
+tensorboard --logdir lightning_logs
+```
+
+- **Listen to the test clips** in the Audio tab every hour or two. Your ear is a better judge than the graphs.
+- `val_mel` should fall and then flatten. `val_mos` should slowly rise. It jumps around, so look at the trend.
+- Finished models are in `lightning_logs/version_N/checkpoints/`. Start with `last.ckpt`, and compare it with the best
+  `val_mos` one on sentences you did not record.
+
+## Step 6: Export and install
+
+On the GPU machine:
+
+```sh
+python3 -m piper_tts.train.export_onnx \
+  --checkpoint lightning_logs/version_0/checkpoints/last.ckpt \
+  --output-file hi_IN-shribi-medium.onnx
+```
+
+Copy `hi_IN-shribi-medium.onnx` and `hi_IN-shribi-medium.onnx.json` into `voices/` here. Create `voices/custom_voices.json`:
+
+```json
+[{"id": "hi-shribi", "language": "hi", "gender": "female", "file": "hi_IN-shribi-medium.onnx",
+  "source": "Shribi, fine-tuned from Piper hifi_tts_92", "license": "Own voice; base CC BY 4.0", "commercial": "yes"}]
+```
+
+Restart the app and try it:
+
+```powershell
+.venv\Scripts\python -m shribi_tts "नमस्ते, यह मेरी अपनी आवाज़ है।" -v hi-shribi -o my_voice.wav
+```
+
+Credit the base model somewhere visible, for example: "Based on Piper hifi_tts_92 (CC BY 4.0), data: Hi-Fi TTS, NVIDIA".
+
+## Improving the existing Hindi voices
+
+- `hi-rohan`: use way A with the `rohan` base and more recordings.
+- `hi-asha` and `hi-arjun` (MIT licence) come from a different trainer, Coqui. They need the full checkpoint
+  (`best_model.pth`, 998 MB, from `SYSPIN/vits_Hindi_Female` or `_Male`) and Coqui's
+  [fine-tuning guide](https://github.com/idiap/coqui-ai-TTS/blob/dev/docs/source/training/finetuning.md). The result has to be
+  converted, and `tools/convert_syspin.py` only reads the reduced files made by `tools/fetch_generator.py`, so it would need a
+  small change. Piper is the easier route.
+- Training on a different speaker replaces the voice. To improve a voice, use the same speaker or one who sounds similar.
+- `hi-priyamvada` and `hi-pratham` are non-commercial, and so is anything made from them.
+
+## If it sounds wrong
+
+| Problem | Likely cause |
+|---|---|
+| Noisy or echoing voice | The recordings have noise or echo. Clean or redo them |
+| Words skipped, repeated or slurred | Text does not match the audio, or not enough training |
+| Buzzing or metallic sound | Not trained long enough |
+| One word always wrong | Fix its spelling in `shribi_tts/langdata.py`; no training needed |
+| Flat reading | The recordings were read flatly. Add livelier ones |
+| Good on your sentences, bad on new ones | Too little variety. Record different kinds of sentences |
+
+## Suggested plan
+
+1. Record 20 sentences, run step 2, and fix your recording setup until every file passes.
+2. Record 1 hour. Fine-tune once and listen. This proves the whole process for little money.
+3. Add recordings for whatever sounds weak, up to 3 or 4 hours, and fine-tune again from the base model.
+4. Ask several Hindi speakers to compare it with `hi-asha` without telling them which is which.

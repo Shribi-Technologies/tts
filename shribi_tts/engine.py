@@ -35,6 +35,25 @@ class Chunk:
     rate: int
 
 
+def _join_short(sentences: list[str], shortest: int = 16) -> list[str]:
+    """Attach a tiny sentence ("नमस्ते!") to the next one; SYSPIN voices are unclear on very short input."""
+    out, held = [], ""
+    for s in sentences:
+        s = held + s
+        held = ""
+        if len(s) < shortest:
+            held = s.rstrip("।.?!") + ", "
+        else:
+            out.append(s)
+    if held:
+        last = s                                # nothing follows it, so keep its own ending
+        if out and len(out[-1]) < 120:
+            out[-1] = out[-1].rstrip("।.?!") + ", " + last
+        else:
+            out.append(last)
+    return out
+
+
 class Voice:
     """One ONNX VITS voice. Two kinds of input: espeak phonemes (Piper) or plain characters (SYSPIN)."""
 
@@ -151,6 +170,8 @@ class Engine:
         pieces = _PAUSE_TAG.split(text)                    # text, amount, unit, text, amount, unit, ...
         for i in range(0, len(pieces), 3):
             sentences = split_sentences(normalize(pieces[i], v.lang))
+            if v.characters:
+                sentences = _join_short(sentences)
             for n, s in enumerate(sentences):
                 x = v.speak(s if s[-1] in PAUSES else s + ".", speaker, shift / pace, expressiveness)
                 if not len(x):

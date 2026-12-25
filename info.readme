@@ -1,0 +1,151 @@
+# Shribi TTS: ownership, dependencies, your own voice, and app structure
+
+(README.md covers installing and the API. This file explains the rest.)
+
+## 1. Can I call it Shribi's own TTS?
+
+Yes, as a product: "Shribi TTS" is your engine. Be exact about which parts are yours.
+
+| Part | Whose it is |
+|---|---|
+| Text handling (numbers, ₹, dates, Hinglish), engine, API, web page | Shribi's own code |
+| Voices (the trained AI models) | Other people's, used under their licences |
+| Running the models, espeak-ng pronunciation | Open-source libraries |
+
+- Do not say "we trained the voices" until you train one (section 4).
+- Credit the voice makers, for example: "Voices: SYSPIN, IISc Bengaluru (MIT); Google/OpenSLR data via Piper (CC BY-SA 4.0)".
+- **Do not use `hi-priyamvada` or `hi-pratham` in anything commercial.** For a sellable product, delete their files from
+  `voices/`. Read the IIT Madras licence before using `hi-rohan`.
+- `piper-tts` (with espeak-ng) is GPL-3.0. Offering Shribi TTS as an online service is fine. If you give the program itself to
+  customers, the GPL requires you to give them its source code under the GPL too. Ask a lawyer before selling it as installed software.
+
+## 2. Dependencies
+
+Nothing needs the internet or an API key after setup.
+
+| Package | Why it is needed | Licence |
+|---|---|---|
+| onnxruntime | runs the voice models on the CPU | MIT |
+| piper-tts | espeak-ng: turns text into sounds for the Piper voices, and English words into sounds for all voices | GPL-3.0 |
+| numpy | audio arithmetic | BSD |
+| soxr | changes sample rate and pitch | LGPL |
+| fastapi, uvicorn | the API and web page | MIT, BSD |
+| httpx | downloads voices in `tools/` only | BSD |
+
+PyTorch and coqui-tts are used once, to convert the SYSPIN voices. They are not needed to run the app.
+
+## 3. App structure
+
+```
+text-to-speechEngine/
+  shribi_tts/
+    normalize.py    text -> spoken words: money, dates, times, phone numbers, OTPs, links
+    langdata.py     word lists for each language; English and Roman-Hindi dictionaries   <- edit this most
+    translit.py     Roman letters -> Hindi script; Hindi script -> other Indian scripts
+    espeak.py       access to espeak-ng
+    engine.py       picks and loads voices, makes speech sentence by sentence
+    audio.py        loudness, trimming, pitch, sample rate, WAV and phone formats
+    server.py       web API (own, Sarvam-style and OpenAI-style)
+    voices.json     list of voices with licences
+    __main__.py     command line
+  web/index.html    test page
+  voices/           model files (.onnx) and their settings (.onnx.json)
+  tools/            download and convert SYSPIN voices
+  tests/            automatic tests
+  samples/          one example recording per voice
+```
+
+What happens to a request:
+
+```
+"कुल ₹12,500 due है"
+  -> normalize:   "कुल बारह हज़ार पाँच सौ रुपये ड्यू है"
+  -> split into sentences
+  -> letters (SYSPIN) or sounds from espeak-ng (Piper) become numbers
+  -> VITS model:  numbers -> sound wave
+  -> trim, loudness, pitch, sample rate -> WAV, or phone audio
+```
+
+## 4. Using your own voice
+
+**The full step-by-step guide is in `train_models.readme`.** In short:
+
+You do not need to train from zero. You **fine-tune**: take an existing Piper Hindi model and teach it your voice.
+Only clone a voice whose owner has agreed in writing.
+
+**Step 1: Record.** 1 hour is a workable minimum; 2 to 4 hours is better.
+- Quiet room, same microphone, same distance, same mood every day. No music, fan or echo.
+- One sentence per file, about 2 to 12 seconds, mono WAV, 22050 Hz or higher.
+- Include questions, numbers, names, English words and typical sentences from your calls.
+
+**Step 2: Write the list** `metadata.csv`, exactly what you said, one line per file:
+
+```
+0001.wav|नमस्ते, मैं श्रीबी से बोल रहा हूँ।
+0002.wav|आपकी बुकिंग कन्फ़र्म हो गई है।
+```
+
+Write numbers and English words in Hindi script. The engine's `normalize()` does this for you, so training matches real use:
+
+```powershell
+.venv\Scripts\python -c "import sys; sys.stdout.reconfigure(encoding='utf8'); from shribi_tts import normalize; print(normalize('आपका bill ₹500 है', 'hi'))"
+```
+
+**Step 3: Train on an NVIDIA GPU.** This laptop has none, so rent one or use a cloud notebook. People have managed with 8 GB
+of GPU memory; 24 GB is comfortable. On Linux:
+
+```sh
+git clone https://github.com/OHF-voice/piper1-gpl.git && cd piper1-gpl
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[train]' && ./build_monotonic_align.sh && python3 setup.py build_ext --inplace
+
+python3 -m piper_tts.train fit \
+  --data.voice_name "shribi" --data.espeak_voice "hi" \
+  --data.csv_path metadata.csv --data.audio_dir wavs/ \
+  --data.cache_dir cache/ --data.config_path hi_IN-shribi-medium.onnx.json \
+  --model.sample_rate 22050 --data.batch_size 16 \
+  --data.vowel_clusters '[["a","ɪ"],["a","ʊ"],["e","ɪ"],["o","ʊ"],["ɔ","ɪ"]]' \
+  --trainer.max_epochs 2000 \
+  --model.warmstart_ckpt base.ckpt
+```
+
+For `base.ckpt`, `en/en_US/hifi_tts_92/medium` (CC BY 4.0, commercial use allowed with credit) is the safest choice, and
+`hi/hi_IN/rohan/medium` already knows Hindi but has the IIT Madras licence. Both are at
+https://huggingface.co/datasets/rhasspy/piper-checkpoints (about 810 MB). The licence carries into your voice.
+Piper's guide estimates about 10 hours for 2 hours of audio on an H100, a very fast GPU. Smaller GPUs take longer.
+Listen to the test clips as it trains.
+
+**Step 4: Export.**
+
+```sh
+python3 -m piper_tts.train.export_onnx --checkpoint last.ckpt --output-file hi_IN-shribi-medium.onnx
+```
+
+**Step 5: Add it here.** Copy both `hi_IN-shribi-medium.onnx` and `.onnx.json` into `voices/`, then create
+`voices/custom_voices.json` and restart the app:
+
+```json
+[{"id": "hi-shribi", "language": "hi", "gender": "male", "file": "hi_IN-shribi-medium.onnx",
+  "source": "Shribi", "license": "Own voice, plus the base model's licence", "commercial": "check"}]
+```
+
+To make it the default Hindi voice, also remove `"default": true` from `hi-asha` in `shribi_tts/voices.json` and add it here.
+
+**Quicker option:** voice-cloning models such as AI4Bharat IndicF5 copy a voice from a few seconds of audio. They need a GPU to
+answer quickly, so they suit recorded messages, not live calls on this laptop. This app does not include one.
+
+## 5. Improving Hindi
+
+From easiest to hardest:
+
+1. **Fix words.** If a word sounds wrong, add it to `ENGLISH` or `ROMAN_HINDI` in `langdata.py`, e.g. `refund=रिफ़ंड`.
+   Restart. This fixes most everyday mistakes. The "Read as" line on the web page shows what the voice was given.
+2. **Write for speech.** Short sentences, commas where you would breathe, `[pause 400ms]` where needed.
+3. **Tune the delivery.** Try `pace` 0.9 to 1.1 and `expressiveness` 0.7 to 1.3.
+4. **Fine-tune on better data** (section 4). Clean, exactly matching recordings matter more than quantity.
+   Public Hindi speech for practice: AI4Bharat IndicVoices-R and Rasa, and SYSPIN. Check each licence.
+5. **Train a larger model** for near-Sarvam quality. That takes many speakers, hundreds of hours of audio and serious GPU time.
+
+**Measure it.** Have a speech recogniser write down what it hears and compare. With AI4Bharat IndicConformer on six test
+sentences, about 0 to 5% of characters were wrong, depending on the voice. That shows the speech is clear, not that it sounds
+natural, so also ask a few Hindi speakers to rate it.

@@ -23,7 +23,8 @@ def test_tables():
     ("12:00 am", "रात बारह बजे"), ("OTP 4829", "ओटीपी चार आठ दो नौ"),
     ("9876543210", "नौ आठ सात छह पाँच, चार तीन दो एक शून्य"), ("10-12 दिन", "दस से बारह दिन"), ("10वीं", "दसवीं"),
     ("2BHK", "दो बीएचके"), ("aap kaise hain?", "आप कैसे हैं?"), ("HDFC", "एच डी एफ़ सी"),
-    ("main aapki kya madad kar sakta hoon", "मैं आपकी क्या मदद कर सकता हूँ"), ("मेरा canal और total", "मेरा कनैल और टोटल"),
+    ("main aapki kya madad kar sakta hoon", "मैं आपकी क्या मदद कर सकता हूँ"), ("kal milte hain", "कल मिलते हैं"), ("woh dekhna chahte the", "वह देखना चाहते थे"),
+    ("मेरा canal और total", "मेरा कनैल और टोटल"),
     ("99/99/2025", "निन्यानवे निन्यानवे दो हज़ार पच्चीस"),
 ])
 def test_hindi(text, said):
@@ -50,3 +51,11 @@ def test_detect_and_split():
 def test_translit():
     assert roman_hindi_word("samjhaunga") == "समझाऊँगा" and roman_hindi_word("kamra") == "कमरा"
     assert english_word("computer") == "कंप्यूटर" and english_word("machine") == "मशीन"
+
+
+def test_join_short():
+    from shribi_tts.engine import _join_short
+    long = "आपकी बुकिंग कन्फ़र्म हो गई है।"
+    assert _join_short(["नमस्ते!", long]) == ["नमस्ते, " + long]
+    assert _join_short([long, "ठीक है?"]) == [long[:-1] + ", ठीक है?"]
+    assert _join_short(["हाँ।", "जी।"]) == ["हाँ, जी।"] and _join_short(["हाँ।"]) == ["हाँ।"] and _join_short([]) == []
