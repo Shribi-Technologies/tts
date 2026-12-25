@@ -118,58 +118,11 @@ whatsapp=व्हाट्सऐप you=यू your=योर the=द and=ए�
 kg=किलोग्राम km=किलोमीटर cm=सेंटीमीटर mm=मिलीमीटर gm=ग्राम ml=मिलीलीटर ltr=लीटर hr=घंटे min=मिनट sec=सेकंड
 class=क्लास dot=डॉट com=कॉम attherate=ऐट_द_रेट org=ऑर्ग net=नेट due=ड्यू new=न्यू schedule=शेड्यूल tomorrow=टुमॉरो vehicle=व्हीकल
 sharma=शर्मा verma=वर्मा kumar=कुमार singh=सिंह gupta=गुप्ता delhi=दिल्ली noida=नोएडा info=इन्फ़ो data=डेटा emi=ईएमआई kyc=केवाईसी otp=ओटीपी
+paytm=पेटीएम metro=मेट्रो phonepe=फ़ोनपे gpay=जीपे flipkart=फ़्लिपकार्ट amazon=अमेज़न zomato=ज़ोमैटो swiggy=स्विगी jio=जियो airtel=एयरटेल
 upi=यूपीआई atm=एटीएम sms=एसएमएस gst=जीएसटी pan=पैन aadhaar=आधार aadhar=आधार sim=सिम wifi=वाईफ़ाई
 sqft=स्क्वेयर फ़ीट gb=जीबी mb=एमबी pvt=प्राइवेट ltd=लिमिटेड no=नंबर vs=वर्सेस
 """.replace("स्क्वेयर फ़ीट", "स्क्वेयर_फ़ीट").split())
 ENGLISH = {k: v.replace("_", " ") for k, v in ENGLISH.items()}
-
-# Indian first names, surnames and cities. Read as English they come out wrong (Kuldeep -> कल्डीप).
-# Names that are also everyday words (das, gill, ram, milan) are left out.
-NAMES = dict(p.split("=") for p in """
-asha=आशा arjun=अर्जुन kuldeep=कुलदीप vikram=विक्रम priya=प्रिया neha=नेहा simran=सिमरन beenu=बीनू anita=अनीता sunita=सुनीता
-kavita=कविता savita=सविता babita=बबीता geeta=गीता gita=गीता seeta=सीता sita=सीता reena=रीना meena=मीना veena=वीना seema=सीमा
-rekha=रेखा usha=उषा lata=लता hema=हेमा jyoti=ज्योति pooja=पूजा puja=पूजा aarti=आरती arti=आरती nisha=निशा ritu=रितु neetu=नीतू
-shweta=श्वेता swati=स्वाति sneha=स्नेहा shreya=श्रेया divya=दिव्या kavya=काव्या ananya=अनन्या aishwarya=ऐश्वर्या anjali=अंजलि
-deepika=दीपिका radhika=राधिका monika=मोनिका sonia=सोनिया sonika=सोनिका payal=पायल komal=कोमल kajal=काजल muskan=मुस्कान
-sapna=सपना suman=सुमन kiran=किरण poonam=पूनम preeti=प्रीति priti=प्रीति priyanka=प्रियंका rashmi=रश्मि sakshi=साक्षी
-shalini=शालिनी shilpa=शिल्पा smita=स्मिता sushma=सुषमा tanya=तान्या vandana=वंदना vidya=विद्या lakshmi=लक्ष्मी laxmi=लक्ष्मी
-meera=मीरा radha=राधा saroj=सरोज manisha=मनीषा mamta=ममता megha=मेघा garima=गरिमा ishita=इशिता khushboo=ख़ुशबू nidhi=निधि
-pallavi=पल्लवी richa=ऋचा ruchi=रुचि sarita=सरिता sangeeta=संगीता shobha=शोभा archana=अर्चना aparna=अपर्णा bhavna=भावना
-chitra=चित्रा farah=फ़राह fatima=फ़ातिमा ayesha=आयशा zoya=ज़ोया priyamvada=प्रियंवदा
-rohan=रोहन rohit=रोहित rahul=राहुल raj=राज rajesh=राजेश rakesh=राकेश ramesh=रमेश suresh=सुरेश mahesh=महेश mukesh=मुकेश
-naresh=नरेश dinesh=दिनेश ganesh=गणेश umesh=उमेश yogesh=योगेश nilesh=नीलेश ritesh=रितेश hitesh=हितेश jitesh=जितेश
-lokesh=लोकेश amit=अमित sumit=सुमित ajit=अजीत anil=अनिल sunil=सुनील ajay=अजय vijay=विजय sanjay=संजय vinay=विनय uday=उदय
-sandeep=संदीप pradeep=प्रदीप deepak=दीपक jagdeep=जगदीप gurdeep=गुरदीप mandeep=मनदीप hardeep=हरदीप amardeep=अमरदीप
-manoj=मनोज pankaj=पंकज neeraj=नीरज dheeraj=धीरज suraj=सूरज manish=मनीष ashish=आशीष satish=सतीश girish=गिरीश harish=हरीश
-jagdish=जगदीश nitish=नीतीश ravi=रवि ashok=अशोक alok=आलोक vivek=विवेक abhishek=अभिषेक vishal=विशाल vikas=विकास
-prakash=प्रकाश akash=आकाश aakash=आकाश subhash=सुभाष avinash=अविनाश kailash=कैलाश karan=करण arun=अरुण varun=वरुण
-tarun=तरुण nitin=नितिन sachin=सचिन vipin=विपिन jatin=जतिन ashwin=अश्विन naveen=नवीन praveen=प्रवीण pravin=प्रवीण
-gaurav=गौरव saurabh=सौरभ sourabh=सौरभ sourav=सौरव anand=आनंद arvind=अरविंद govind=गोविंद gopal=गोपाल mohan=मोहन sohan=सोहन
-madan=मदन pawan=पवन pavan=पवन aman=अमन ankit=अंकित ankur=अंकुर anuj=अनुज aditya=आदित्य aarav=आरव ayush=आयुष
-piyush=पीयूष harsh=हर्ष hemant=हेमंत jitendra=जितेंद्र mahendra=महेंद्र narendra=नरेंद्र rajendra=राजेंद्र
-surendra=सुरेंद्र virendra=वीरेंद्र devendra=देवेंद्र dharmendra=धर्मेंद्र krishna=कृष्णा krishnan=कृष्णन kartik=कार्तिक
-kunal=कुणाल lalit=ललित mayank=मयंक mohit=मोहित nikhil=निखिल parth=पार्थ pratham=प्रथम pratik=प्रतीक prateek=प्रतीक
-rajat=रजत rajeev=राजीव rajiv=राजीव sanjeev=संजीव sanjiv=संजीव ranjit=रंजीत sagar=सागर sahil=साहिल shiv=शिव shivam=शिवम
-shubham=शुभम siddharth=सिद्धार्थ sonu=सोनू monu=मोनू tushar=तुषार vinod=विनोद vishnu=विष्णु yash=यश imran=इमरान
-salman=सलमान irfan=इरफ़ान arif=आरिफ़ mohammed=मोहम्मद mohammad=मोहम्मद ahmed=अहमद harpreet=हरप्रीत gurpreet=गुरप्रीत
-manpreet=मनप्रीत jaspreet=जसप्रीत
-agarwal=अग्रवाल aggarwal=अग्रवाल ahuja=आहूजा ansari=अंसारी arora=अरोड़ा banerjee=बनर्जी bansal=बंसल bhatia=भाटिया
-bhatt=भट्ट bisht=बिष्ट chatterjee=चटर्जी chaturvedi=चतुर्वेदी chaudhary=चौधरी chaudhari=चौधरी choudhary=चौधरी
-chauhan=चौहान chouhan=चौहान chopra=चोपड़ा desai=देसाई deshmukh=देशमुख dhawan=धवन dubey=दुबे dwivedi=द्विवेदी ghosh=घोष
-goel=गोयल goyal=गोयल hussain=हुसैन iyer=अय्यर jadhav=जाधव jain=जैन jha=झा joshi=जोशी kapoor=कपूर kapur=कपूर kaur=कौर
-khan=ख़ान khanna=खन्ना kohli=कोहली kulkarni=कुलकर्णी malhotra=मल्होत्रा mehta=मेहता menon=मेनन mishra=मिश्रा
-mukherjee=मुखर्जी naidu=नायडू nair=नायर negi=नेगी pandey=पांडे parmar=परमार patel=पटेल pathak=पाठक patil=पाटिल
-pawar=पवार pillai=पिल्लई qureshi=क़ुरैशी rajput=राजपूत rao=राव rathore=राठौर rawat=रावत reddy=रेड्डी saxena=सक्सेना
-sethi=सेठी shah=शाह sheikh=शेख़ shaikh=शेख़ shinde=शिंदे shukla=शुक्ला siddiqui=सिद्दीक़ी sinha=सिन्हा solanki=सोलंकी
-srivastava=श्रीवास्तव shrivastava=श्रीवास्तव thakur=ठाकुर tiwari=तिवारी tripathi=त्रिपाठी trivedi=त्रिवेदी tyagi=त्यागी
-varma=वर्मा vyas=व्यास yadav=यादव
-agra=आगरा ahmedabad=अहमदाबाद amritsar=अमृतसर bengaluru=बेंगलुरु bangalore=बैंगलोर bhopal=भोपाल chandigarh=चंडीगढ़
-chennai=चेन्नई dehradun=देहरादून faridabad=फ़रीदाबाद ghaziabad=ग़ाज़ियाबाद goa=गोवा gurgaon=गुड़गाँव gurugram=गुरुग्राम
-hyderabad=हैदराबाद indore=इंदौर jaipur=जयपुर jodhpur=जोधपुर kanpur=कानपुर kolkata=कोलकाता lucknow=लखनऊ ludhiana=लुधियाना
-mathura=मथुरा meerut=मेरठ nagpur=नागपुर nashik=नासिक patna=पटना pune=पुणे ranchi=राँची surat=सूरत thane=ठाणे
-udaipur=उदयपुर varanasi=वाराणसी
-""".split())
-ENGLISH.update(NAMES)
 
 # Hindi typed in Roman letters. Words that are also common English words (to, is, the, me, us) are decided by context.
 ROMAN_HINDI = dict(p.split("=") for p in """

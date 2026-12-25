@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from .espeak import ipa
 from .langdata import AMBIGUOUS_ROMAN, ENGLISH, ROMAN_HINDI, SCRIPT_BASE
+from .names import indian_ending, indian_spelling, known_name
 
 VIRAMA = "\u094d"
 LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz",
@@ -101,6 +102,7 @@ _ENDINGS = [("unga", "ऊँगा"), ("ungi", "ऊँगी"), ("yenge", "ए�
             ("iyega", "इएगा"), ("iye", "इए"), ("ai", "आई")]
 
 
+_SIGNS = "ािे"
 _SIGN = {"ऊ": "ू", "ए": "े", "इ": "ि", "आ": "ा"}
 
 
@@ -122,6 +124,7 @@ def roman_hindi_word(word: str) -> str:
         if w.endswith(end) and len(w) > len(end) + 1:
             stem = roman_hindi_word(w[:-len(end)])
             return stem + (_SIGN[deva[0]] + deva[1:] if _CONS.match(stem[-1]) else deva)
+    w = re.sub("(?<=[b-df-hj-np-tvwz])y$", "i", w).replace("ck", "k")      # Vicky, Rocky
     wr, i, prev = _Writer(), 0, ""
     while i < len(w):
         for src, key in _ROMAN_V:
@@ -136,7 +139,7 @@ def roman_hindi_word(word: str) -> str:
             for src, c in _ROMAN:
                 if w.startswith(src, i):
                     i += len(src)
-                    if src == "n" and not wr.bare and wr.out and i < len(w) and w[i] in "gkcjtdsz":
+                    if not wr.bare and wr.out and i < len(w) and w[i] in {"n": "gkcjtdsz", "m": "bp"}.get(src, ""):
                         wr.anusvara()
                     else:
                         if wr.bare and not _conjunct(prev, src):
@@ -159,11 +162,31 @@ _PLAIN_HINDI = re.compile(r"(?:(?:[bcdgjkpt]h|sh|[bdfgjklmnprstvz])[aiu]){2,}(?:
 _HINDI_VERB = re.compile(r"[bcdghjklmnprstvu][a-z]*[bdghjklmnrt](?:t[aei]|n[aei]|kar)|(?:likh|dekh|rakh|soch|bech)[aieo]?")
 
 
-def roman_word(word: str, hindi_context: bool, mostly_hindi: bool = False) -> str:
-    """Devanagari for a Roman word, deciding between Hindi and English."""
+def name_word(word: str) -> str | None:
+    """Devanagari for a word that is, or looks like, an Indian name; None when it reads as English."""
+    if name := known_name(word):
+        return name
+    if word.lower() in ENGLISH:
+        return None
+    if parts := indian_ending(word):
+        stem, end = known_name(parts[0]) or roman_hindi_word(parts[0]), parts[1]
+        if not _CONS.match(stem.rstrip("़")[-1]) and end[0] in _SIGNS:
+            return None
+        return stem + end
+    return roman_hindi_word(word) if indian_spelling(word) else None
+
+
+def roman_word(word: str, hindi_context: bool, mostly_hindi: bool = False, is_name: bool = False) -> str:
+    """Devanagari for a Roman word, deciding between Hindi and English. `is_name`: the words around it say it is a name."""
     w = word.lower()
+    if is_name and w not in ENGLISH and w not in ROMAN_HINDI:
+        return name_word(word) or roman_hindi_word(word)
     if w in ROMAN_HINDI and (hindi_context or w not in AMBIGUOUS_ROMAN):
         return ROMAN_HINDI[w]
+    if w.endswith("'s") and (name := name_word(word[:-2])):       # Kunal's
+        return name + (VIRAMA + "स" if _CONS.match(name[-1]) else "ज़")
+    if w not in ENGLISH and (name := name_word(word)):
+        return name
     if w not in ENGLISH and hindi_context and len(w) > 3 and _HINDI_SHAPE.search(w):
         return roman_hindi_word(w)
     if w not in ENGLISH and mostly_hindi and (_PLAIN_HINDI.fullmatch(w) or _HINDI_VERB.fullmatch(w)):

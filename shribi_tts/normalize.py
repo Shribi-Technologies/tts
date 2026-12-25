@@ -195,6 +195,7 @@ def _is_acronym(w: str, shouting: bool) -> bool:
 
 def _romans(t: str, lang: Lang) -> str:
     from .langdata import ENGLISH
+    from .names import known_name
     words = re.findall(r"[A-Za-z']+", t)
     long = [w for w in words if len(w) > 1]
     shouting = len(long) > 3 and all(w.isupper() for w in long)
@@ -203,16 +204,23 @@ def _romans(t: str, lang: Lang) -> str:
 
     mostly_hindi = bool(words) and is_roman_hindi(words, 0.5)
 
-    def one(w: str) -> str:
+    def one(w: str, is_name: bool) -> str:
         w = w.strip("'")
         if not w:
             return ""
-        if w.lower() not in ENGLISH and _is_acronym(w, shouting):
+        if w.lower() not in ENGLISH and not known_name(w) and _is_acronym(w, shouting):
             return spell(w)
-        return roman_word(w, hindi, mostly_hindi)
+        return roman_word(w, hindi, mostly_hindi, is_name)
 
     def run(m: re.Match) -> str:
-        said = " ".join(one(w) for w in m[0].split())
+        ws = m[0].split()
+        ji = re.match(r"[ \t]*जी(?![ऀ-ॿ])", t[m.end():])
+        after = ws[1:] + ["ji" if ji else ""]
+        # "Udit ji", "Udit Sharma": a capitalised word before "ji" or beside a known name is a name too
+        names = [bool(w[:1].isupper() and (nxt.lower() == "ji" or known_name(nxt) or known_name(prev)
+                                           or nxt[:1].isupper() and after[i + 1:i + 2] in (["ji"], ["Ji"])))
+                 for i, (prev, w, nxt) in enumerate(zip(["", *ws], ws, after))]
+        said = " ".join(map(one, ws, names))
         return " ".join(deva_to(w, lang.script) for w in said.split())
 
     return _ROMAN_RUN.sub(run, t)

@@ -43,6 +43,24 @@ def test_only_own_script_left(lang):
         assert not re.search(r"\d", out)
 
 
+@pytest.mark.parametrize("name, said", [
+    ("Kunal", "कुणाल"), ("Kuldeep", "कुलदीप"), ("KUNAL", "कुणाल"), ("Kunalji", "कुणाल जी"), ("Kunal's", "कुणाल्स"),    # listed
+    ("Amandeep", "अमनदीप"), ("Mohanlal", "मोहनलाल"), ("Sureshbhai", "सुरेश भाई"),                                  # built from pieces
+    ("Tejendra", "तेजेंद्र"), ("Azamgarh", "अज़मगढ़"), ("Faizabad", "फ़ैज़ाबाद"), ("Dhananjay", "धनंजय"),                 # by their shape
+    ("Ram", "राम"), ("RAM", "रैम"),
+    ("Dorak जी", "दोरक जी"), ("Dorak Sharma", "दोरक शर्मा"), ("Asha booking", "आशा बुकिंग"),                        # by the words around
+    ("Jaipur Metro station", "जयपुर मेट्रो स्टेशन"),
+])
+def test_names(name, said):
+    assert normalize(name, "hi") == said
+
+
+def test_english_words_are_not_names():
+    from shribi_tts.translit import name_word
+    words = "refresh withdrawal renewal reminder finder hinder program diagram principal municipal want raj_ meeting adhere childhood likelihood"
+    assert [w for w in words.split() if name_word(w)] == []
+
+
 def test_detect_and_split():
     assert [detect_language(t) for t in ("नमस्ते", "வணக்கம்", "hello", "আমি")] == ["hi", "ta", "hi", "bn"]
     parts = split_sentences("एक। दो? " + "शब्द " * 100)
